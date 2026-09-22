@@ -1,5 +1,11 @@
 # Atlantida OS — Autonomous Cloud AI Operating System
 
+[![CI](https://github.com/emirperla96-lab/atlantida-os/actions/workflows/ci.yml/badge.svg)](https://github.com/emirperla96-lab/atlantida-os/actions/workflows/ci.yml)
+[![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white&label=Container&color=2496ED)](https://hub.docker.com/r/emirperla96/atlantida-os)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+![10-Agent Orchestration](https://img.shields.io/badge/10--Agent%20Orchestration-00C853?logo=robot&logoColor=white)
+![76 Skills](https://img.shields.io/badge/76-Skills-8E24AA?logo=code&logoColor=white)
+
 Atlantida OS is a production-grade, 24/7 autonomous cloud AI operating platform. It is engineered to orchestrate multi-agent workflows, featuring deterministic state machines and automated skill synthesis directly from execution traces.
 
 ## System Architecture
@@ -25,9 +31,10 @@ graph TD
 
 ```bash
 # Clone the repository
-git clone [https://github.com/emirperla96-lab/atlantida-os.git](https://github.com/emirperla96-lab/atlantida-os.git)
+git clone https://github.com/emirperla96-lab/atlantida-os.git
 cd atlantida-os
 
-# Deploy via Docker
-docker-compose up -d
+# Build and run with Docker
+docker build -t atlantida-os .
+docker run -p 8000:8000 atlantida-os
 ```
