@@ -1,0 +1,2 @@
+# Atlantida OS dependencies
+# Add project requirements here
