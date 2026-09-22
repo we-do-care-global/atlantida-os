@@ -3,7 +3,7 @@
 __version__ = "1.0.0"
 __author__ = "Emir Perla"
 
-from src.orchestrator import (
+from orchestrator import (
     Brain,
     Chief_Ops,
     Chief_Infra,
@@ -14,13 +14,13 @@ from src.orchestrator import (
     AtState,
     run_cyclical_execution,
 )
-from src.skills import (
+from skills import (
     MeterAuditInput,
     SkillExecutionResult,
     skill_diagnose_smart_meter,
     skill_reconcile_half_hourly_tariff,
 )
-from src.telemetry import app as telemetry_app
+from telemetry import app as telemetry_app
 
 __all__ = [
     "Brain",
