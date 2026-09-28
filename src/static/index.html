@@ -4,6 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Atlantida OS — Neural Command Center</title>
+<!-- Google tag (gtag.js) — GA4 -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-XXXXXXXXXX');
+</script>
 <style>
 :root {
   --bg: #060912;
@@ -337,6 +345,9 @@ async function routeRequest() {
     });
     const data = await res.json();
     result.textContent = data.result;
+    if (typeof gtag === 'function') {
+      gtag('event', 'brain_route', { domain: domain, action: action });
+    }
   } catch (e) {
     result.textContent = 'Error: ' + e.message;
   } finally {
