@@ -6,3 +6,7 @@ dist/
 build/
 .env
 *.log
+node_modules/
+.next/
+out/
+.turbo/

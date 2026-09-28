@@ -1,28 +1,33 @@
 # AGENTS.md — Base44 Dev Notes
 
 ## Project Overview
-Atlantida OS — a self-contained FastAPI telemetry API (no database, no external services, no credentials required).
+Atlantida OS — a Next.js + Firebase autonomous AI operating system dashboard with 200 micro-agents, subscription commerce, auth, and paywall.
 
 ## Stack
-- Python 3.11, FastAPI + uvicorn, pydantic v2
-- Source in `src/`; imports are flat (`from orchestrator import ...`) so the working dir must be `src/`
+- Next.js 13.4 (App Router, `output: 'export'` for static builds), React 18, Tailwind CSS
+- Firebase (auth + Firestore) — config is hardcoded in `apps/web/app/lib/firebase.js` with dev fallbacks
+- lucide-react, framer-motion for UI
+- Agent data: 200 agents across 5 JSON files at repo root (`atlas_os_supreme_agents_*.json`)
+- Legacy Python FastAPI API still in `src/` (not currently served)
 
 ## Running
-- `docker compose -f docker-compose.base44.yml up -d` — runs uvicorn with `--reload` from `src/`, host port 3000 → container 8000
-- Health check: `GET /health` → `{"status":"ok"}`
-- Live reload watches `src/`; edits to files there appear without restart
+- `docker compose -f docker-compose.base44.yml up -d` — runs `next dev` from `apps/web/`, host port 3000
+- Health check: `GET /` returns 200
+- Live reload via Next.js dev server
 
-## Key Endpoints
-- `GET /` — Neural Command Center dashboard (HTML)
-- `GET /health` — health
-- `GET /api/v1/stats` — aggregate system stats for the dashboard
-- `GET /api/v1/agents` — lists all registered agents (Brain + 11 Chiefs + Workers)
-- `GET /api/v1/skills` — lists skill docstrings
-- `POST /api/v1/brain/route` — routes a request through the Brain agent (now delegates to Chiefs/Workers)
+## Key Structure
+- `apps/web/app/page.jsx` — main dashboard with tabbed UI
+- `apps/web/app/components/` — 25+ React components (Commerce, Auth, Paywall, Agents, Terminal, etc.)
+- `apps/web/app/lib/atlasData.js` — aggregates 200 agents from JSON slices at repo root
+- `apps/web/app/lib/firebase.js` — Firebase init with hardcoded config + dev fallbacks
+- `apps/web/app/context/AutonomousAiCompanyContext.jsx` — global state for 20 AI workers
 
-## Frontend
-- `src/static/index.html` — dark "Neural Command Center" dashboard served at `/`
-- Animated neural-network canvas background, stats cards, agent grid, skills panel, interactive brain router
+## Commerce & Profit
+- 3 subscription tiers: Osnovni (€19/mo), Srednji (€49/mo), Premium (€149/mo)
+- Paywall gates access for non-subscribed visitors
+- Stripe/PayPal multi-gateway UI (simulated — no real payment processing backend)
+- Auth via Firebase (Google/GitHub OAuth + email/password) with dev fallbacks
 
-## No Secrets
-The app has no external dependencies; `/run/base44/app.env` is empty.
+## No Secrets Required
+The app runs in standalone/dev mode with full functionality. Firebase config is hardcoded.
+For real Stripe payments, a backend + Stripe keys would be needed.
