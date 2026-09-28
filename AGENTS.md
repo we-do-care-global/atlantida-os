@@ -13,14 +13,16 @@ Atlantida OS — a self-contained FastAPI telemetry API (no database, no externa
 - Live reload watches `src/`; edits to files there appear without restart
 
 ## Key Endpoints
-- `GET /` — root banner
+- `GET /` — Neural Command Center dashboard (HTML)
 - `GET /health` — health
-- `GET /api/v1/agents` — lists registered agents (only Brain is registered at boot; Chief_* classes are defined but not auto-instantiated)
+- `GET /api/v1/stats` — aggregate system stats for the dashboard
+- `GET /api/v1/agents` — lists all registered agents (Brain + 11 Chiefs + Workers)
 - `GET /api/v1/skills` — lists skill docstrings
-- `POST /api/v1/brain/route` — routes a request through the Brain agent
+- `POST /api/v1/brain/route` — routes a request through the Brain agent (now delegates to Chiefs/Workers)
 
-## Known Quirk
-- `telemetry.py` `execute_skill` references `datetime` but never imports it — that endpoint will raise NameError if called. Other endpoints are unaffected.
+## Frontend
+- `src/static/index.html` — dark "Neural Command Center" dashboard served at `/`
+- Animated neural-network canvas background, stats cards, agent grid, skills panel, interactive brain router
 
 ## No Secrets
 The app has no external dependencies; `/run/base44/app.env` is empty.

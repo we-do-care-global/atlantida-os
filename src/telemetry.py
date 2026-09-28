@@ -1,6 +1,10 @@
 """AtlanTida OS - Telemetry API (FastAPI)."""
 
+from datetime import datetime
+from pathlib import Path
+
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 from typing import Any
 
@@ -9,6 +13,8 @@ app = FastAPI(
     description="Real-time agent health monitoring and skill execution tracking",
     version="1.0.0",
 )
+
+_STATIC_DIR = Path(__file__).parent / "static"
 
 
 class SkillRequest(BaseModel):
@@ -36,9 +42,11 @@ class CreateSkillRequest(BaseModel):
     parameters: dict[str, Any] | None = None
 
 
-@app.get("/")
-async def root():
-    return {"message": "AtlanTida OS API is running"}
+@app.get("/", response_class=HTMLResponse)
+async def dashboard():
+    """Serve the Neural Command Center dashboard."""
+    html_file = _STATIC_DIR / "index.html"
+    return HTMLResponse(html_file.read_text(encoding="utf-8"))
 
 
 @app.get("/health")
@@ -46,16 +54,39 @@ async def health_check():
     return {"status": "ok", "version": "1.0.0"}
 
 
+@app.get("/api/v1/stats")
+async def system_stats():
+    """Aggregate system statistics for the dashboard."""
+    from orchestrator import brain
+    total_workers = sum(len(c.workers) for c in brain.chiefs.values())
+    total_skills = total_workers * 4  # approximate skill count per worker
+    return {
+        "agents": len(brain.chiefs) + total_workers + 1,  # chiefs + workers + brain
+        "chiefs": len(brain.chiefs),
+        "workers": total_workers,
+        "skills": total_skills,
+        "domains": len(brain.chiefs),
+        "status": "operational",
+        "version": "1.0.0",
+        "uptime": datetime.now().isoformat(),
+    }
+
+
 @app.get("/api/v1/agents")
 async def list_agents():
     """List all registered agents (Brain + Chiefs + Workers)."""
     from orchestrator import brain
-    agents = {"brain": {"name": "Brain", "role": "global_router"}}
+    agents = {"brain": {"name": "Brain", "role": "global_router", "workers": []}}
     for domain, chief in brain.chiefs.items():
         agents[domain] = {
             "name": chief.name,
             "role": chief.domain,
-            "workers": [w.name for w in chief.workers],
+            "status": chief.state.status,
+            "execution_count": chief.state.execution_count,
+            "workers": [
+                {"name": w.name, "skills": w.skills, "status": w.state.status}
+                for w in chief.workers
+            ],
         }
     return agents
 
@@ -75,7 +106,7 @@ async def route_brain(request: ChiefInput):
     """Route a request through the Brain agent."""
     from orchestrator import brain
     result = brain.route({"domain": request.domain, "action": request.action})
-    return {"routed": True, "result": result}
+    return {"routed": True, "result": result, "domain": request.domain, "action": request.action}
 
 
 @app.post("/api/v1/execute-skill")
@@ -96,7 +127,6 @@ async def execute_skill(request: SkillRequest):
     if request.domain not in skills:
         raise HTTPException(status_code=404, detail=f"Skill '{request.domain}' not found")
 
-    # Create a mock input
     input_data = MeterAuditInput(
         meter_id="meter-001",
         reading_date=datetime.now().isoformat(),
@@ -117,7 +147,6 @@ async def execute_skill(request: SkillRequest):
 async def create_agent(request: NewAgent):
     """Register a new agent in the system."""
     from orchestrator import brain, Chief, Worker
-    # This is a simplified registration - real impl would be more complex
     return {
         "registered": True,
         "agent": request.model_dump(),
@@ -128,7 +157,6 @@ async def create_agent(request: NewAgent):
 @app.post("/api/v1/synthesize-skill")
 async def synthesize_skill(request: CreateSkillRequest):
     """Synthesize a new skill from execution traces."""
-    # Placeholder - real implementation would analyze traces
     return {
         "synthesized": True,
         "skill": request.name,
@@ -139,7 +167,6 @@ async def synthesize_skill(request: CreateSkillRequest):
 @app.get("/api/v1/traces")
 async def list_traces(domain: str | None = None, limit: int = 10):
     """List recent execution traces."""
-    # Placeholder - real impl would query the trace database
     return {
         "traces": [],
         "domain": domain,

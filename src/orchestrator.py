@@ -1,7 +1,6 @@
 """AtlanTida OS - Core Orchestrator."""
 
 import asyncio
-import random
 from datetime import datetime
 from dataclasses import dataclass, field
 from typing import Any
@@ -31,18 +30,13 @@ class AtState:
 class Brain:
     """Global router - routes requests to appropriate Chief agent."""
 
+    DOMAINS = [
+        "marketing", "finance", "operations", "hr", "legal",
+        "sales", "product", "devops", "research",
+    ]
+
     def __init__(self):
-        self.domains = {
-            "marketing": "Chief_Marketing",
-            "finance": "Chief_Finance",
-            "operations": "Chief_Ops",
-            "hr": "Chief_HR",
-            "legal": "Chief_Legal",
-            "sales": "Chief_Sales",
-            "product": "Chief_Product",
-            "devops": "Chief_DevOps",
-            "research": "Chief_Research",
-        }
+        self.domains = {d: f"Chief_{d.capitalize()}" for d in self.DOMAINS}
         self.chiefs: dict[str, "Chief"] = {}
 
     def register_chief(self, domain: str, chief: "Chief") -> None:
@@ -72,7 +66,6 @@ class Chief:
     def handle(self, request: dict[str, Any]) -> str:
         self.state.transition("running")
         result = f"{self.name} received request for {self.domain}: {request.get('action', 'unknown')}"
-        # Route to best worker
         if self.workers:
             best_worker = max(self.workers, key=lambda w: w.match_score(request))
             result += f"\n  -> Delegated to {best_worker.name} (match: {best_worker.match_score(request):.0%})"
@@ -109,13 +102,14 @@ class Worker:
 brain = Brain()
 
 
+# --- Chief definitions for all 9 domains ---
+
 class Chief_Ops(Chief):
     def __init__(self):
         super().__init__("Chief_Ops", "operations", [
             Worker("Worker_Diagnostic", "operations", ["diagnose", "health", "monitor"]),
             Worker("Worker_AutoScale", "operations", ["scale", "deploy", "infra"]),
         ])
-        brain.register_chief("operations", self)
 
 
 class Chief_Infra(Chief):
@@ -124,7 +118,6 @@ class Chief_Infra(Chief):
             Worker("Worker_Cloudflare", "infrastructure", ["cloudflare", "edge", "cdn"]),
             Worker("Worker_FlyIO", "infrastructure", ["fly.io", "deploy", "daemon"]),
         ])
-        brain.register_chief("infrastructure", self)
 
 
 class Chief_General(Chief):
@@ -132,8 +125,73 @@ class Chief_General(Chief):
         super().__init__("Chief_General", "general", [
             Worker("Worker_Default", "general", ["general", "default", "fallback"]),
         ])
-        brain.register_chief("general", self)
 
+
+class Chief_Marketing(Chief):
+    def __init__(self):
+        super().__init__("Chief_Marketing", "marketing", [
+            Worker("Worker_Campaign", "marketing", ["campaign", "create", "launch"]),
+            Worker("Worker_SEO", "marketing", ["seo", "content", "optimize"]),
+        ])
+
+
+class Chief_Finance(Chief):
+    def __init__(self):
+        super().__init__("Chief_Finance", "finance", [
+            Worker("Worker_Audit", "finance", ["audit", "reconcile", "report"]),
+            Worker("Worker_Forecast", "finance", ["forecast", "budget", "predict"]),
+        ])
+
+
+class Chief_HR(Chief):
+    def __init__(self):
+        super().__init__("Chief_HR", "hr", [
+            Worker("Worker_Recruit", "hr", ["recruit", "hire", "onboard"]),
+            Worker("Worker_Payroll", "hr", ["payroll", "salary", "benefits"]),
+        ])
+
+
+class Chief_Legal(Chief):
+    def __init__(self):
+        super().__init__("Chief_Legal", "legal", [
+            Worker("Worker_Contract", "legal", ["contract", "review", "draft"]),
+            Worker("Worker_Compliance", "legal", ["compliance", "policy", "regulation"]),
+        ])
+
+
+class Chief_Sales(Chief):
+    def __init__(self):
+        super().__init__("Chief_Sales", "sales", [
+            Worker("Worker_Pipeline", "sales", ["pipeline", "lead", "prospect"]),
+            Worker("Worker_CRM", "sales", ["crm", "customer", "account"]),
+        ])
+
+
+class Chief_Product(Chief):
+    def __init__(self):
+        super().__init__("Chief_Product", "product", [
+            Worker("Worker_Roadmap", "product", ["roadmap", "feature", "plan"]),
+            Worker("Worker_Analytics", "product", ["analytics", "metric", "track"]),
+        ])
+
+
+class Chief_DevOps(Chief):
+    def __init__(self):
+        super().__init__("Chief_DevOps", "devops", [
+            Worker("Worker_CICD", "devops", ["ci", "cd", "pipeline", "deploy"]),
+            Worker("Worker_Monitor", "devops", ["monitor", "alert", "observability"]),
+        ])
+
+
+class Chief_Research(Chief):
+    def __init__(self):
+        super().__init__("Chief_Research", "research", [
+            Worker("Worker_Experiment", "research", ["experiment", "test", "hypothesis"]),
+            Worker("Worker_Synthesis", "research", ["synthesis", "generate", "skill"]),
+        ])
+
+
+# --- Legacy worker classes (kept for API compatibility) ---
 
 class Worker_SmartMeterDiag(Worker):
     def __init__(self):
@@ -148,6 +206,23 @@ class Worker_CloudflareEdge(Worker):
 class Worker_DataProcessor(Worker):
     def __init__(self):
         super().__init__("Worker_DataProcessor", "data", ["process", "transform", "analyze"])
+
+
+# --- Auto-register all chiefs with the Brain ---
+
+def _register_all_chiefs():
+    """Instantiate and register every Chief agent with the Brain."""
+    chief_classes = [
+        Chief_Ops, Chief_Infra, Chief_General, Chief_Marketing, Chief_Finance,
+        Chief_HR, Chief_Legal, Chief_Sales, Chief_Product, Chief_DevOps,
+        Chief_Research,
+    ]
+    for cls in chief_classes:
+        instance = cls()
+        brain.register_chief(instance.domain, instance)
+
+
+_register_all_chiefs()
 
 
 def run_cyclical_execution(interval_seconds: int = 300) -> None:
@@ -167,21 +242,9 @@ def run_cyclical_execution(interval_seconds: int = 300) -> None:
 
 
 if __name__ == "__main__":
-    # Demo: route a few requests
     print("AtlanTida OS v1.0.0 - Brain Agent Online")
     print("=" * 50)
-
-    test_requests = [
-        {"domain": "operations", "action": "diagnose smart meter"},
-        {"domain": "marketing", "action": "create campaign"},
-        {"domain": "infrastructure", "action": "deploy to fly.io"},
-        {"domain": "unknown", "action": "do something"},
-    ]
-
-    for req in test_requests:
-        result = brain.route(req)
-        print(f"\nRequest: {req}")
-        print(f"Result: {result}")
-
-    print("\n" + "=" * 50)
-    print("AtlanTida OS: Ready. Run run_cyclical_execution() for daemon mode.")
+    print(f"Registered domains: {list(brain.chiefs.keys())}")
+    print(f"Total chiefs: {len(brain.chiefs)}")
+    print(f"Total workers: {sum(len(c.workers) for c in brain.chiefs.values())}")
+    print("\nReady. Run run_cyclical_execution() for daemon mode.")
