@@ -1,14 +1,20 @@
 """AtlanTida OS - Telemetry API (FastAPI)."""
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
 from pydantic import BaseModel
 from typing import Any
+from datetime import datetime
+
+from .billing import router as billing_router
+from .auth import get_current_user
 
 app = FastAPI(
     title="AtlanTida OS Telemetry",
     description="Real-time agent health monitoring and skill execution tracking",
     version="1.0.0",
 )
+
+app.include_router(billing_router)
 
 
 class SkillRequest(BaseModel):
@@ -71,11 +77,11 @@ async def list_skills():
 
 
 @app.post("/api/v1/brain/route")
-async def route_brain(request: ChiefInput):
-    """Route a request through the Brain agent."""
+async def route_brain(request: ChiefInput, user=Depends(get_current_user)):
+    """Route a request through the Brain agent. Requires auth."""
     from orchestrator import brain
     result = brain.route({"domain": request.domain, "action": request.action})
-    return {"routed": True, "result": result}
+    return {"routed": True, "result": result, "user": user.get("email")}
 
 
 @app.post("/api/v1/execute-skill")
